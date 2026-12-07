@@ -1384,7 +1384,91 @@
     "kickoff": "19:00",
     "date": "2026-12-07",
     "disabled": false
+  },
+[
+  {
+    "id": 154,
+    "kolejkaId": 18,
+    "home": "Wisła P.",
+    "away": "Raków",
+    "kickoff": "18:00",
+    "date": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": 155,
+    "kolejkaId": 18,
+    "home": "Legia",
+    "away": "Pogoń",
+    "kickoff": "20:30",
+    "date": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": 156,
+    "kolejkaId": 18,
+    "home": "Wieczysta",
+    "away": "Radomiak",
+    "kickoff": "14:45",
+    "date": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": 157,
+    "kolejkaId": 18,
+    "home": "Motor",
+    "away": "Widzew",
+    "kickoff": "17:30",
+    "date": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": 158,
+    "kolejkaId": 18,
+    "home": "Śląsk",
+    "away": "Górnik",
+    "kickoff": "20:15",
+    "date": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": 159,
+    "kolejkaId": 18,
+    "home": "Korona",
+    "away": "Jagiellonia",
+    "kickoff": "12:15",
+    "date": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": 160,
+    "kolejkaId": 18,
+    "home": "Cracovia",
+    "away": "Lech",
+    "kickoff": "14:45",
+    "date": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": 161,
+    "kolejkaId": 18,
+    "home": "GKS",
+    "away": "Wisła K.",
+    "kickoff": "17:30",
+    "date": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": 162,
+    "kolejkaId": 18,
+    "home": "Piast",
+    "away": "Zagłębie",
+    "kickoff": "19:00",
+    "date": "2026-12-14",
+    "disabled": false
   }
+]
+
 
 
 ]
