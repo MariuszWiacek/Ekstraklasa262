@@ -314,7 +314,7 @@
     "kolejkaId": 4,
     "home": "Jagiellonia",
     "away": "Pogoń",
-    "kickoff": "18:00",
+    "kickoff": "20:00",
     "date": "2026-12-16",
     "disabled": false
   },
@@ -323,8 +323,8 @@
     "kolejkaId": 4,
     "home": "Wisła P.",
     "away": "Lech",
-    "kickoff": "18:00",
-    "date": "2026-12-16",
+    "kickoff": "20:00",
+    "date": "2026-12-17",
     "disabled": false
   },
   {
