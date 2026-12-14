@@ -27,29 +27,6 @@ const getStableSeed = (str) => {
   return Math.abs(hash);
 };
 
-const parseFinalScore = (rawResult) => {
-  if (!rawResult) return null;
-  const finalResultString =
-    typeof rawResult === 'object' && rawResult.score
-      ? String(rawResult.score)
-      : typeof rawResult === 'string'
-        ? rawResult
-        : '';
-  if (!finalResultString.includes(':')) return null;
-
-  const resParts = finalResultString.split(':');
-  let rh, ra;
-  if (resParts.length >= 3) {
-    rh = Number(resParts[resParts.length - 2]);
-    ra = Number(resParts[resParts.length - 1]);
-  } else {
-    rh = Number(resParts[0]);
-    ra = Number(resParts[1]);
-  }
-  if (isNaN(rh) || isNaN(ra)) return null;
-  return { rh, ra };
-};
-
 const Stats = () => {
   const [results, setResults] = useState({});
   const [submittedData, setSubmittedData] = useState({});
@@ -88,33 +65,13 @@ const Stats = () => {
     let absoluteMaxExactScores = 0;
     let absoluteMaxOutcomeCorrect = 0;
 
-    // Score a hypothetical "bet all 1:1" player across every finished match in `results`
-    let botPoints = 0;
-    let botOutcomeCorrect = 0;
-    let botScoreCorrect = 0;
-    let botDrawCorrect = 0;
-    let validFinishedMatches = 0;
+    const playedMatchesCount = Object.values(results).filter(res => {
+      if (!res) return false;
+      const resString = typeof res === 'object' ? String(res.score || '') : String(res);
+      return resString.includes(':') && resString.trim() !== '';
+    }).length;
 
-    Object.values(results).forEach((rawResult) => {
-      const parsed = parseFinalScore(rawResult);
-      if (!parsed) return;
-      const { rh, ra } = parsed;
-      validFinishedMatches++;
-
-      if (rh === 1 && ra === 1) {
-        botPoints += 3;
-        botScoreCorrect++;
-        botOutcomeCorrect++;
-        botDrawCorrect++;
-      } else if (rh === ra) {
-        botPoints += 1;
-        botOutcomeCorrect++;
-        botDrawCorrect++;
-      }
-    });
-
-    const playedMatchesCount = validFinishedMatches > 0 ? validFinishedMatches : 1;
-    const currentMatchesBase = playedMatchesCount;
+    const currentMatchesBase = playedMatchesCount > 0 ? playedMatchesCount : 1;
 
     Object.keys(submittedData).forEach((user, index) => {
       const bets = submittedData[user] || {};
@@ -139,9 +96,30 @@ const Stats = () => {
           return;
         }
 
-        const parsed = parseFinalScore(results[matchId]);
-        if (!parsed) return;
-        const { rh, ra } = parsed;
+        const rawResult = results[matchId];
+        if (!rawResult) return;
+
+        let finalResultString = '';
+        if (typeof rawResult === 'object' && rawResult.score) {
+          finalResultString = String(rawResult.score);
+        } else if (typeof rawResult === 'string') {
+          finalResultString = rawResult;
+        } else {
+          return;
+        }
+
+        if (!finalResultString.includes(':')) return;
+
+        const resParts = finalResultString.split(':');
+        let rh, ra;
+        if (resParts.length >= 3) {
+          rh = Number(resParts[resParts.length - 2]);
+          ra = Number(resParts[resParts.length - 1]);
+        } else {
+          rh = Number(resParts[0]);
+          ra = Number(resParts[1]);
+        }
+        if (isNaN(rh) || isNaN(ra)) return;
 
         const actualOutcome = rh === ra ? 'X' : rh > ra ? '1' : '2';
 
@@ -233,33 +211,12 @@ const Stats = () => {
       rawProfiles.push({
         user, index, outcomeRate, scoreRate, calculatedPoints,
         outcomeCorrect, scoreCorrect, outcomeTotal, emptyBets, drawBetsPredicted, drawBetsCorrect,
-        bestPointTeams, worstPointTeams, isSynthetic: false
+        bestPointTeams, worstPointTeams
       });
     });
 
-    // Append synthetic "Unknown: All 1:1" entry so it ranks in the table alongside real players
-    if (validFinishedMatches > 0) {
-      rawProfiles.push({
-        user: 'Nieznany (Wszystko 1:1)',
-        index: rawProfiles.length,
-        outcomeRate: botOutcomeCorrect / validFinishedMatches,
-        scoreRate: botScoreCorrect / validFinishedMatches,
-        calculatedPoints: botPoints,
-        outcomeCorrect: botOutcomeCorrect,
-        scoreCorrect: botScoreCorrect,
-        outcomeTotal: validFinishedMatches,
-        emptyBets: 0,
-        drawBetsPredicted: validFinishedMatches,
-        drawBetsCorrect: botDrawCorrect,
-        bestPointTeams: ['Wszystkie remisy (X)'],
-        worstPointTeams: ['Brak wygranych faworytów'],
-        isSynthetic: true
-      });
-    }
-
-    // Calculate Top 1 and Top 2 distinct counts for empty bets (real players only)
-    const realProfiles = rawProfiles.filter(p => !p.isSynthetic);
-    const emptyRanks = [...new Set(realProfiles.map(p => p.emptyBets))]
+    // Calculate Top 1 and Top 2 distinct counts for empty bets
+    const emptyRanks = [...new Set(rawProfiles.map(p => p.emptyBets))]
       .filter(count => count > 0)
       .sort((a, b) => b - a);
 
@@ -299,11 +256,9 @@ const Stats = () => {
 
       let style = "";
       let verdict = "";
-
-      if (p.isSynthetic) {
-        style = "Symulacja: Stały typ 1:1";
-        verdict = `Gdyby nieznany gracz wklepał 1:1 na każdy z ${p.outcomeTotal} rozegranych meczów, miałby teraz ${p.calculatedPoints} pkt (${p.scoreCorrect}x trafione 1:1, ${p.drawBetsCorrect}x remis).`;
-      } else if (p.emptyBets > 0 && p.emptyBets === top1EmptyCount) {
+      
+      // Top 1 & Top 2 Empty Bettors Handlers
+      if (p.emptyBets > 0 && p.emptyBets === top1EmptyCount) {
         style = "Rozwiązany Kontrakt za Porozumieniem Stron";
         verdict = `Aż ${p.emptyBets} meczów rozegranych bez Twojego udziału. Wygląda na to, że wszedłeś w ten turniej jak klasyczny ekstraklasowy weteran – kontrakt podpisany, premia wzięta, a na sam mecz to już nie bardzo było po drodze wstać z ławki.`;
       } else if (p.emptyBets > 0 && p.emptyBets === top2EmptyCount) {
@@ -397,20 +352,19 @@ const Stats = () => {
     output.sort((a, b) => b.OVR - a.OVR);
     setProfiles(output);
 
-    const rankedReal = output.filter(p => !p.isSynthetic);
-    if (rankedReal.length > 0) {
-      const maxDrawsPred = Math.max(...rankedReal.map(p => p.drawBetsPredicted));
-      const usersMostDrawsPred = rankedReal.filter(p => p.drawBetsPredicted === maxDrawsPred).map(p => p.user).join(', ');
+    if (output.length > 0) {
+      const maxDrawsPred = Math.max(...output.map(p => p.drawBetsPredicted));
+      const usersMostDrawsPred = output.filter(p => p.drawBetsPredicted === maxDrawsPred).map(p => p.user).join(', ');
 
-      const maxDrawsCorr = Math.max(...rankedReal.map(p => p.drawBetsCorrect));
-      const usersKingOfDraws = rankedReal.filter(p => p.drawBetsCorrect === maxDrawsCorr).map(p => p.user).join(', ');
+      const maxDrawsCorr = Math.max(...output.map(p => p.drawBetsCorrect));
+      const usersKingOfDraws = output.filter(p => p.drawBetsCorrect === maxDrawsCorr).map(p => p.user).join(', ');
       setShowKingOfDraws(maxDrawsCorr > 0);
 
-      const maxExact = Math.max(...rankedReal.map(p => p.scoreCorrect));
-      const usersMostExact = rankedReal.filter(p => p.scoreCorrect === maxExact).map(p => p.user).join(', ');
+      const maxExact = Math.max(...output.map(p => p.scoreCorrect));
+      const usersMostExact = output.filter(p => p.scoreCorrect === maxExact).map(p => p.user).join(', ');
 
-      const maxEmpty = Math.max(...rankedReal.map(p => p.emptyBets));
-      const usersMostEmpty = rankedReal.filter(p => p.emptyBets === maxEmpty).map(p => p.user).join(', ');
+      const maxEmpty = Math.max(...output.map(p => p.emptyBets));
+      const usersMostEmpty = output.filter(p => p.emptyBets === maxEmpty).map(p => p.user).join(', ');
       setShowMostEmpty(maxEmpty > 0);
 
       setGlobalStats({
@@ -506,50 +460,17 @@ const Stats = () => {
       <Row className="justify-content-center">
         <div style={{ marginTop: '10px', marginBottom: '20px', textAlign: 'center' }}>
           <h2 style={{ color: '#FFD700', textTransform: 'uppercase', fontSize: '1.4rem', fontWeight: '900', letterSpacing: '1px', margin: '0' }}>
-            <hr /> Tabela i statystyki indywidualne<hr />
+            <hr /> Statystyki indywidualne<hr />
           </h2>
         </div>
         <Col xs={12} md={8} lg={6}>
-          <div style={{ background: '#191919', border: '1px solid #2c2c2c', borderRadius: '12px', padding: '12px 14px', marginBottom: '24px' }}>
-            <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.8px', color: '#FFD700', fontWeight: 'bold', marginBottom: '8px' }}>
-              Pozycja w tabeli (wg OVR)
-            </div>
-            {profiles.map((entry, rankIdx) => (
-              <div
-                key={`rank-${entry.user}-${rankIdx}`}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '6px 4px',
-                  borderBottom: rankIdx < profiles.length - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none',
-                  fontSize: '0.9rem',
-                  color: entry.isSynthetic ? '#00e5ff' : '#eee',
-                  fontWeight: entry.isSynthetic ? '700' : '400'
-                }}
-              >
-                <span>
-                  #{rankIdx + 1} {entry.user}
-                </span>
-                <span style={{ fontFamily: 'monospace' }}>
-                  {entry.calculatedPoints} pkt · OVR {entry.OVR}
-                </span>
-              </div>
-            ))}
-          </div>
-
           {profiles.map((p, idx) => {
             let cardBorder = '1px solid #2a2a2a';
             let ovrColor = '#FFD700';
             let verdictBg = 'rgba(255, 215, 0, 0.04)';
             let accentColor = '#FFD700';
 
-            if (p.isSynthetic) {
-              cardBorder = '2px solid #00e5ff';
-              ovrColor = '#00e5ff';
-              verdictBg = 'rgba(0, 229, 255, 0.06)';
-              accentColor = '#00e5ff';
-            } else if (p.style.includes("Chirurg Wyników")) {
+            if (p.style.includes("Chirurg Wyników")) {
               cardBorder = '2px solid #2196f3';
               ovrColor = '#2196f3';
               verdictBg = 'rgba(33, 150, 243, 0.06)';
@@ -595,8 +516,8 @@ const Stats = () => {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #333', paddingBottom: '10px', marginBottom: '15px' }}>
                   <div style={{ flexGrow: 1 }}>
-                    <h3 style={{ margin: 0, color: p.isSynthetic ? '#00e5ff' : p.basket === "mul" ? '#ff4d4d' : '#fff', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                      {p.isSynthetic ? '🤖' : '👤'} #{idx + 1} {p.user}
+                    <h3 style={{ margin: 0, color: p.basket === "mul" ? '#ff4d4d' : '#fff', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      👤 {p.user}
                     </h3>
                     <span style={{ color: accentColor, fontWeight: 'bold', fontSize: '0.9rem' }}>
                       {p.style}
