@@ -353,7 +353,7 @@ const Table = () => {
             <div style={{ marginTop: '10px', color: '#FFD700' }}>
               <b>Aktualne Nagrody :</b><hr />
               {mainTableData[0] && (
-                <p>🥇 1 miejsce – <b>{mainTableData[0].user} - 550 🥮</b></p>
+                <p>🥇 1 miejsce – <b>{mainTableData[0].user} - 565 🥮</b></p>
               )}
 
               {mainTableData[1] && (
